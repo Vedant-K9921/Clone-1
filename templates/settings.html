@@ -1,0 +1,11 @@
+{% extends "repo_base.html" %}
+{% block repo_content %}
+<div class="form-box wide danger">
+  <h3>Danger zone</h3>
+  <p>Deleting a repository removes its code, issues and pull requests forever.</p>
+  <form method="post" action="/{{ username }}/{{ repo.name }}/delete"
+        onsubmit="return confirm('Really delete this repository?')">
+    <button class="btn danger-btn" type="submit">Delete this repository</button>
+  </form>
+</div>
+{% endblock %}

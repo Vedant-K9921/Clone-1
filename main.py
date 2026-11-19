@@ -673,3 +673,29 @@ def close_pull(
         pr.status = "Closed"
         db.commit()
     return RedirectResponse(f"/{username}/{repo_name}/pull/{pr_id}", status_code=303)
+
+# ---------------- settings / delete ----------------
+@app.get("/{username}/{repo_name}/settings", response_class=HTMLResponse)
+def settings(request: Request, username: str, repo_name: str, db: Session = Depends(get_db)):
+    user = auth.get_current_user(request, db)
+    repo, _ = load_repo(db, username, repo_name, user)
+    if not repo or not user or user.id != repo.owner_id:
+        return error(request, user, "Only the owner can open settings", 403)
+    return render(request, "settings.html", user, repo=repo, username=username)
+
+
+@app.post("/{username}/{repo_name}/delete")
+def delete_repo(request: Request, username: str, repo_name: str, db: Session = Depends(get_db)):
+    user = auth.get_current_user(request, db)
+    repo, _ = load_repo(db, username, repo_name, user)
+    if not repo or not user or user.id != repo.owner_id:
+        return error(request, user, "Only the owner can delete", 403)
+    for model in (models.Star, models.PullRequest):
+        db.query(model).filter_by(repo_id=repo.id).delete()
+    for issue in db.query(models.Issue).filter_by(repo_id=repo.id).all():
+        db.query(models.Comment).filter_by(issue_id=issue.id).delete()
+        db.delete(issue)
+    db.delete(repo)
+    db.commit()
+    git_utils.delete_repo(REPOS_DIR, username, repo_name)
+    return RedirectResponse("/dashboard", status_code=303)
