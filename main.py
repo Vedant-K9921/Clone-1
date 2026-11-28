@@ -11,11 +11,17 @@ import database
 import git_utils
 import models
 
-REPOS_DIR = "./repos"
+from deps import REPOS_DIR, load_repo, pick_branch
+
+# REPOS_DIR = "./repos"
 os.makedirs(REPOS_DIR, exist_ok=True)
 models.Base.metadata.create_all(bind=database.engine)  # creates tables on first run
 
 app = FastAPI(title="GitClone")
+# main.py, right after app = FastAPI(...)
+from api import router as api_router
+app.include_router(api_router)
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 get_db = database.get_db
@@ -31,7 +37,7 @@ def error(request, user, message, status=404):
         request, "error.html", {"user": user, "message": message}, status_code=status
     )
 
-
+''' extra for react '''
 def load_repo(db, username, repo_name, user):
     """Return (repo, path) or (None, None). Private repos are hidden from other people."""
     owner = db.query(models.User).filter(models.User.username == username).first()
@@ -54,7 +60,7 @@ def pick_branch(path, branch):
         return "main", branches
     return (branches[0] if branches else "main"), branches
 
-
+''' extra ends '''
 # ---------------- home / auth ----------------
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
